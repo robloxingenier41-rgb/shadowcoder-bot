@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Shadow Coder Bot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .app {
+            width: 380px;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        #resultado {
+            min-height: 60px;
+            margin-bottom: 10px;
+        }
+        button {
+            margin: 5px;
+            padding: 8px 12px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        input {
+            width: 90%;
+            padding: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        .colores button {
+            width: 30px;
+            height: 30px;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app" id="app">
+    <h3>🧠 Shadow Coder Bot</h3>
+    <div id="resultado">👋 ¡Hola! Soy Shadow Coder Bot.</div>
+
+    <button onclick="escuchar()">🎤 Escuchar</button>
+    <button onclick="mostrarEntrada()">📝 Escribir</button>
+
+    <input type="text" id="entrada" placeholder="Escribe aquí y presiona Enter">
+
+    <div>
+        <button onclick="toggleColores()">🎨 Colores</button>
+    </div>
+
+    <div class="colores" id="colores" style="display:none;">
+        <button style="background:red" onclick="cambiarColor('red')"></button>
+        <button style="background:green" onclick="cambiarColor('green')"></button>
+        <button style="background:blue" onclick="cambiarColor('blue')"></button>
+        <button style="background:yellow" onclick="cambiarColor('yellow')"></button>
+        <button style="background:pink" onclick="cambiarColor('pink')"></button>
+        <button style="background:orange" onclick="cambiarColor('orange')"></button>
+        <button onclick="restaurarColor()">Restaurar</button>
+    </div>
+</div>
+
+<script>
+let idiomaActual = 'es';
+const resultado = document.getElementById('resultado');
+const entrada = document.getElementById('entrada');
+const app = document.getElementById('app');
+const colorOriginal = app.style.background;
+
+function hablar(texto, idioma = 'es-ES') {
+    const msg = new SpeechSynthesisUtterance(texto);
+    msg.lang = idioma;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(msg);
+}
+
+function detectarIdioma(texto) {
+    if (/time|weather|dollar|root/i.test(texto)) return 'en';
+    return 'es';
+}
+
+function procesar(texto) {
+    idiomaActual = detectarIdioma(texto);
+    const t = texto.toLowerCase();
+
+    if (t.includes('hora')) {
+        const hora = new Date().toLocaleTimeString('es-VE', {hour: '2-digit', minute: '2-digit'});
+        resultado.innerText = 'La hora en Venezuela es ' + hora;
+        hablar(resultado.innerText);
+        return;
+    }
+
+    if (t.includes('clima')) {
+        resultado.innerText = 'Hoy el clima está parcialmente nublado.';
+        hablar(resultado.innerText);
+        return;
+    }
+
+    if (t.includes('dólar') || t.includes('dolar')) {
+        resultado.innerText = 'El valor del dólar requiere un servidor (no permitido solo con HTML).';
+        hablar(resultado.innerText);
+        return;
+    }
+
+    if (t.includes('raíz')) {
+        const n = parseFloat(t.replace(/[^0-9]/g, ''));
+        if (!isNaN(n)) {
+            const r = Math.sqrt(n).toFixed(2);
+            resultado.innerText = 'La raíz cuadrada es ' + r;
+            hablar(resultado.innerText);
+        }
+        return;
+    }
+
+    try {
+        const exp = t.replace(/[^0-9+\-*/.]/g, '');
+        if (exp) {
+            const res = eval(exp);
+            resultado.innerText = 'Resultado: ' + res;
+            hablar(resultado.innerText);
+        }
+    } catch {
+        resultado.innerText = 'Error en el cálculo';
+        hablar(resultado.innerText);
+    }
+}
+
+function escuchar() {
+    if (!('webkitSpeechRecognition' in window)) {
+        resultado.innerText = 'Tu navegador no soporta reconocimiento de voz';
+        return;
+    }
+
+    const rec = new webkitSpeechRecognition();
+    rec.lang = 'es-ES';
+    resultado.innerText = '🎧 Escuchando...';
+
+    rec.onresult = e => {
+        const texto = e.results[0][0].transcript;
+        resultado.innerText = '🗣️ ' + texto;
+        procesar(texto);
+    };
+
+    rec.start();
+}
+
+function mostrarEntrada() {
+    entrada.style.display = 'block';
+    entrada.focus();
+}
+
+entrada.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+        const texto = entrada.value;
+        entrada.value = '';
+        entrada.style.display = 'none';
+        resultado.innerText = '📝 ' + texto;
+        procesar(texto);
+    }
+});
+
+function toggleColores() {
+    const c = document.getElementById('colores');
+    c.style.display = c.style.display === 'none' ? 'block' : 'none';
+}
+
+function cambiarColor(color) {
+    app.style.background = color;
+}
+
+function restaurarColor() {
+    app.style.background = colorOriginal;
+}
+
+hablar('Hola, soy Shadow Coder Bot, tu asistente virtual');
+</script>
+
+</body>
+</html>
